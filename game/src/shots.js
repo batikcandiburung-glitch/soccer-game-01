@@ -40,6 +40,8 @@ export function stageShot(name, state, world) {
     state.ball.vx = 0;
     state.ball.vy = 0;
     state.ball.trail = [
+      { x: 1080, y: 360 },
+      { x: 1100, y: 360 },
       { x: 1120, y: 360 },
       { x: 1140, y: 360 },
       { x: 1160, y: 360 },
@@ -65,6 +67,7 @@ export function stageShot(name, state, world) {
     state.scoreTeluk = 2;
     state.timeRemaining = 0;
     state.phase = PHASES.END;
+    state.spawnConfetti();
   } else {
     // Default kickoff
     state.scoreSenja = 0;

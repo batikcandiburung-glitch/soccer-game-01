@@ -320,6 +320,27 @@ export class Renderer {
     ctx.textAlign = 'center';
     ctx.fillText(timeStr, FIELD.width / 2, 52);
 
+    // Kickoff Staging Overlay
+    if (state.shotName === 'kickoff') {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(FIELD.width / 2 - 280, 75, 560, 95, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff6b00';
+      ctx.font = 'bold 36px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('LAPANGAN SENJA', FIELD.width / 2, 115);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('Tekan Enter untuk Kickoff', FIELD.width / 2, 150);
+    }
+
     // 6. Goal Celebration Overlay
     if (state.phase === PHASES.GOAL) {
       // Confetti
@@ -370,6 +391,16 @@ export class Renderer {
 
     // 8. End Screen
     if (state.phase === PHASES.END) {
+      // Confetti
+      state.confetti.forEach(c => {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rotation);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size);
+        ctx.restore();
+      });
+
       ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
       ctx.fillRect(0, 0, FIELD.width, FIELD.height);
 
@@ -377,15 +408,20 @@ export class Renderer {
       ctx.font = 'bold 64px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('PELUIT PANJANG', FIELD.width / 2, FIELD.height / 2 - 70);
+      ctx.fillText('PELUIT PANJANG', FIELD.width / 2, FIELD.height / 2 - 85);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 36px sans-serif';
-      ctx.fillText(`SKOR AKHIR: SENJA ${state.scoreSenja} - ${state.scoreTeluk} TELUK`, FIELD.width / 2, FIELD.height / 2);
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(`SKOR AKHIR: SENJA ${state.scoreSenja} - ${state.scoreTeluk} TELUK`, FIELD.width / 2, FIELD.height / 2 - 25);
+
+      const winnerText = state.scoreSenja > state.scoreTeluk ? `${TEAM_SENJA.name} MENANG!` : (state.scoreSenja < state.scoreTeluk ? `${TEAM_TELUK.name} MENANG!` : 'SERI!');
+      ctx.fillStyle = '#ff6b00';
+      ctx.font = 'bold 38px sans-serif';
+      ctx.fillText(winnerText, FIELD.width / 2, FIELD.height / 2 + 30);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '20px sans-serif';
-      ctx.fillText('Tekan R untuk Main Lagi', FIELD.width / 2, FIELD.height / 2 + 70);
+      ctx.fillText('Tekan R untuk Main Lagi', FIELD.width / 2, FIELD.height / 2 + 95);
     }
 
     ctx.restore();

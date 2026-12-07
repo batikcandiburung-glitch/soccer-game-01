@@ -42,7 +42,7 @@ export const PLAYER_CONFIG = {
 };
 
 export const BALL_CONFIG = {
-  radius: 13,
+  radius: 15,
   friction: 0.986,
   maxSpeed: 950,
 };

@@ -14,6 +14,7 @@ export class World {
         state.scoreSenja = 0;
         state.scoreTeluk = 0;
         state.timeRemaining = 120;
+        state.shotName = null;
         state.phase = PHASES.PLAYING;
         state.resetKickoff();
       }
@@ -21,10 +22,17 @@ export class World {
     }
 
     if (state.phase === PHASES.END) {
+      state.confetti.forEach(c => {
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.vy += 300 * dt; // gravity
+        c.rotation += c.vrot * dt;
+      });
       if (input.keys.KeyR || input.actionTriggered || input.keys.Enter) {
         state.scoreSenja = 0;
         state.scoreTeluk = 0;
         state.timeRemaining = 120;
+        state.shotName = null;
         state.phase = PHASES.PLAYING;
         state.resetKickoff();
       }
