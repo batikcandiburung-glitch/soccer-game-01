@@ -1,141 +1,278 @@
-// Drawing only: the world's state and the current screen in, pixels out. The 1280x720 playfield
-// is scaled to fit the window and centred, the margin filled with the backdrop colour. Flat
-// rectangles and circles, canvas text for the HUD and the panels. Text that holds a number is
-// rebuilt only when the number changes, so a frame allocates nothing.
-import { FIELD, FONT, LIVES, PALETTE } from './config.js';
-import { KIND_COIN } from './world.js';
+import { FIELD, TEAM_SENJA, TEAM_TELUK } from './config.js';
+import { PHASES } from './state.js';
 
-export const SCREEN_TITLE = 'title';
-export const SCREEN_PLAY = 'play';
-export const SCREEN_PAUSED = 'paused';
-export const SCREEN_OVER = 'over';
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.width = FIELD.width;
+    this.height = FIELD.height;
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
 
-/** The panel's width; its height grows with its lines: room for the title, the lines and the prompt. */
-const PANEL = { width: 600, top: 134, line: 34, bottom: 70 };
-const LIFE_SIZE = 20;
-const LIFE_GAP = 8;
+  resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.canvas.width = w * dpr;
+    this.canvas.height = h * dpr;
+    this.ctx.scale(dpr, dpr);
+    this.scaleX = w / this.width;
+    this.scaleY = h / this.height;
+    this.scale = Math.min(this.scaleX, this.scaleY);
+  }
 
-function cachedLabel(prefix) {
-  let value = -1;
-  let text = '';
-  return function label(next) {
-    if (next !== value) {
-      value = next;
-      text = prefix + next;
+  render(state) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    // Letterbox / centering
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.translate((w - this.width * this.scale) / 2, (h - this.height * this.scale) / 2);
+    ctx.scale(this.scale, this.scale);
+
+    // 1. Draw Environment / Crowd / Backdrop
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Crowd stands around pitch
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(40, 20, FIELD.width - 80, 40);
+    ctx.fillRect(40, FIELD.height - 60, FIELD.width - 80, 40);
+
+    // Crowd dots
+    for (let x = 60; x < FIELD.width - 60; x += 20) {
+      ctx.fillStyle = (x % 40 === 0) ? '#ff6b00' : '#00bcd4';
+      ctx.fillRect(x, 30, 8, 16);
+      ctx.fillRect(x, FIELD.height - 46, 8, 16);
     }
-    return text;
-  };
-}
 
-export function createRenderer(canvas) {
-  const context = canvas.getContext('2d');
-  const view = { scale: 1, x: 0, y: 0 };
-  const scoreLabel = cachedLabel('Score ');
-  const levelLabel = cachedLabel('Level ');
-  const finalLabel = cachedLabel('Score ');
-  const bestLabel = cachedLabel('Best ');
+    // 2. Draw Pitch (Grass)
+    const px = FIELD.pitchX;
+    const py = FIELD.pitchY;
+    const pw = FIELD.pitchWidth;
+    const ph = FIELD.pitchHeight;
 
-  function resize() {
-    const ratio = window.devicePixelRatio || 1;
-    const width = Math.round(window.innerWidth * ratio);
-    const height = Math.round(window.innerHeight * ratio);
-    canvas.width = width;
-    canvas.height = height;
-    view.scale = Math.min(width / FIELD.width, height / FIELD.height);
-    view.x = (width - FIELD.width * view.scale) / 2;
-    view.y = (height - FIELD.height * view.scale) / 2;
-  }
+    // Grass background
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(px, py, pw, ph);
 
-  const fonts = new Map();
-  function text(value, x, y, size, color, align) {
-    if (!fonts.has(size)) fonts.set(size, `${size}px ${FONT}`);
-    context.font = fonts.get(size);
-    context.fillStyle = color;
-    context.textAlign = align;
-    context.fillText(value, x, y);
-  }
+    // Mowing stripes
+    const stripeWidth = 80;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+    for (let x = px; x < px + pw; x += stripeWidth * 2) {
+      ctx.fillRect(x, py, stripeWidth, ph);
+    }
 
-  function drawField(state) {
-    context.fillStyle = PALETTE.sky;
-    context.fillRect(0, 0, FIELD.width, FIELD.height);
-    context.fillStyle = PALETTE.ground;
-    context.fillRect(0, FIELD.groundY, FIELD.width, FIELD.height - FIELD.groundY);
+    // Pitch Lines
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(px, py, pw, ph);
 
-    const items = state.items;
-    for (let index = 0; index < items.length; index += 1) {
-      const item = items[index];
-      if (!item.active) continue;
-      if (item.kind === KIND_COIN) {
-        context.fillStyle = PALETTE.coin;
-        context.beginPath();
-        context.arc(item.x + item.width / 2, item.y + item.height / 2, item.width / 2, 0, Math.PI * 2);
-        context.fill();
-      } else {
-        context.fillStyle = PALETTE.block;
-        context.fillRect(item.x, item.y, item.width, item.height);
+    // Center Line
+    ctx.beginPath();
+    ctx.moveTo(FIELD.width / 2, py);
+    ctx.lineTo(FIELD.width / 2, py + ph);
+    ctx.stroke();
+
+    // Center Circle
+    ctx.beginPath();
+    ctx.arc(FIELD.width / 2, FIELD.height / 2, 90, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Center Spot
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(FIELD.width / 2, FIELD.height / 2, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Penalty Boxes
+    // Left Box
+    ctx.strokeRect(px, FIELD.height / 2 - 140, 180, 280);
+    // Right Box
+    ctx.strokeRect(px + pw - 180, FIELD.height / 2 - 140, 180, 280);
+
+    // Goals & Nets
+    const goalWidth = 120;
+    const goalDepth = 40;
+    const goalY = FIELD.height / 2 - goalWidth / 2;
+
+    // Left Goal (Teluk)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.fillRect(px - goalDepth, goalY, goalDepth, goalWidth);
+    ctx.strokeStyle = '#ffffff';
+    ctx.strokeRect(px - goalDepth, goalY, goalDepth, goalWidth);
+
+    // Right Goal (Senja)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.fillRect(px + pw, goalY, goalDepth, goalWidth);
+    ctx.strokeRect(px + pw, goalY, goalDepth, goalWidth);
+
+    // 3. Draw Ball & Trail
+    const ball = state.ball;
+    ball.trail.forEach((pos, idx) => {
+      ctx.fillStyle = `rgba(255, 255, 255, ${idx * 0.1})`;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Ball shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.beginPath();
+    ctx.arc(ball.x + 3, ball.y + 6, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ball body
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 4. Draw Players
+    state.players.forEach(p => {
+      // Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+      ctx.beginPath();
+      ctx.arc(p.x + 2, p.y + 4, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Jersey body
+      ctx.fillStyle = p.team.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Number
+      ctx.fillStyle = p.team.numberColor;
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(p.number, p.x, p.y);
+
+      // Controlled indicator ring
+      if (p.controlled) {
+        ctx.strokeStyle = '#facc15'; // yellow ring
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 22, 0, Math.PI * 2);
+        ctx.stroke();
       }
+
+      // Stamina bar for controlled player
+      if (p.controlled) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.fillRect(p.x - 20, p.y - 28, 40, 6);
+        ctx.fillStyle = p.stamina > 30 ? '#22c55e' : '#ef4444';
+        ctx.fillRect(p.x - 19, p.y - 27, (38 * p.stamina) / 100, 4);
+      }
+    });
+
+    // 5. HUD (Scoreboard & Clock)
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(FIELD.width / 2 - 220, 10, 440, 50, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = TEAM_SENJA.color;
+    ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('SENJA', FIELD.width / 2 - 70, 35);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${state.scoreSenja} - ${state.scoreTeluk}`, FIELD.width / 2, 35);
+
+    ctx.fillStyle = TEAM_TELUK.color;
+    ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('TELUK', FIELD.width / 2 + 70, 35);
+
+    // Clock
+    const mins = Math.floor(state.timeRemaining / 60);
+    const secs = Math.floor(state.timeRemaining % 60);
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 16px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(timeStr, FIELD.width / 2, 52);
+
+    // 6. Goal Celebration Overlay
+    if (state.phase === PHASES.GOAL) {
+      // Confetti
+      state.confetti.forEach(c => {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rotation);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size);
+        ctx.restore();
+      });
+
+      // GOL Banner
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillRect(0, FIELD.height / 2 - 80, FIELD.width, 160);
+
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 72px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('GOL! ' + (state.lastScorer ? state.lastScorer.name : ''), FIELD.width / 2, FIELD.height / 2);
     }
 
-    const player = state.player;
-    // Blink while invulnerable after a hit: hidden on every other tenth of a second.
-    if (player.invulnerable === 0 || Math.floor(player.invulnerable * 10) % 2 === 1) {
-      context.fillStyle = PALETTE.player;
-      context.fillRect(player.x, player.y, player.width, player.height);
+    // 7. Title Screen
+    if (state.phase === PHASES.TITLE) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+
+      ctx.fillStyle = '#ff6b00';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('LAPANGAN SENJA', FIELD.width / 2, FIELD.height / 2 - 60);
+
+      ctx.fillStyle = '#00bcd4';
+      ctx.font = '24px sans-serif';
+      ctx.fillText('Sepak Bola Kampung 5 vs 5', FIELD.width / 2, FIELD.height / 2 + 10);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('Tekan ENTER atau KLIK untuk Kickoff', FIELD.width / 2, FIELD.height / 2 + 80);
     }
+
+    // 8. End Screen
+    if (state.phase === PHASES.END) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('PELUIT PANJANG', FIELD.width / 2, FIELD.height / 2 - 70);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 36px sans-serif';
+      ctx.fillText(`SKOR AKHIR: SENJA ${state.scoreSenja} - ${state.scoreTeluk} TELUK`, FIELD.width / 2, FIELD.height / 2);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('Tekan R untuk Main Lagi', FIELD.width / 2, FIELD.height / 2 + 70);
+    }
+
+    ctx.restore();
   }
-
-  function drawHud(state) {
-    context.textBaseline = 'top';
-    text(scoreLabel(state.score), 24, 20, 28, PALETTE.text, 'left');
-    text(levelLabel(state.level), FIELD.width / 2, 20, 28, PALETTE.text, 'center');
-    const firstLife = FIELD.width - 24 - LIVES * (LIFE_SIZE + LIFE_GAP) + LIFE_GAP;
-    text('Lives', firstLife - 12, 20, 28, PALETTE.text, 'right');
-    for (let life = 0; life < LIVES; life += 1) {
-      context.fillStyle = life < state.lives ? PALETTE.player : PALETTE.ground;
-      context.fillRect(firstLife + life * (LIFE_SIZE + LIFE_GAP), 24, LIFE_SIZE, LIFE_SIZE);
-    }
-  }
-
-  function drawPanel(title, lines, prompt) {
-    const height = PANEL.top + lines.length * PANEL.line + PANEL.bottom;
-    const x = (FIELD.width - PANEL.width) / 2;
-    const y = (FIELD.height - height) / 2;
-    context.fillStyle = PALETTE.panel;
-    context.fillRect(x, y, PANEL.width, height);
-    context.textBaseline = 'alphabetic';
-    text(title, FIELD.width / 2, y + 78, 48, PALETTE.text, 'center');
-    for (let index = 0; index < lines.length; index += 1) {
-      text(lines[index], FIELD.width / 2, y + PANEL.top + index * PANEL.line, 22, PALETTE.muted, 'center');
-    }
-    text(prompt, FIELD.width / 2, y + height - 40, 24, PALETTE.coin, 'center');
-  }
-
-  const TITLE_LINES = ['Dodge the red blocks. Catch the gold coins.', 'Move with ← → or A D.  Pause with P.', ''];
-  const PAUSED_LINES = ['The blocks will wait for you.'];
-  const OVER_LINES = ['', ''];
-
-  /** Paint one frame: the field, then the HUD or a panel for the screen the game is on. */
-  function draw(state, screen, best) {
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.fillStyle = PALETTE.backdrop;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
-    drawField(state);
-    if (screen === SCREEN_TITLE) {
-      TITLE_LINES[2] = bestLabel(best);
-      drawPanel('Block Dodger', TITLE_LINES, 'Press Space or click to start');
-      return;
-    }
-    drawHud(state);
-    if (screen === SCREEN_PAUSED) drawPanel('Paused', PAUSED_LINES, 'Press P to resume');
-    else if (screen === SCREEN_OVER) {
-      OVER_LINES[0] = finalLabel(state.score);
-      OVER_LINES[1] = bestLabel(best);
-      drawPanel('Game over', OVER_LINES, 'Press Space or click to play again');
-    }
-  }
-
-  resize();
-  window.addEventListener('resize', resize);
-  return { draw };
 }

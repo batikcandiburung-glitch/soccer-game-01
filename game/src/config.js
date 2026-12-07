@@ -1,61 +1,50 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
+export const FIELD = {
+  width: 1280,
+  height: 720,
+  pitchX: 80,
+  pitchY: 60,
+  pitchWidth: 1120,
+  pitchHeight: 600,
+};
 
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
-
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
 export const STEP = 1 / 60;
 
-export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
+export const TEAM_SENJA = {
+  id: 'senja',
+  name: 'SENJA FC',
+  color: '#ff6b00', // Orange kit
+  secondaryColor: '#ffffff',
+  numberColor: '#111111',
+  dir: 1, // attacking right
+  goalX: 1200,
+  defGoalX: 80,
 };
 
-export const LIVES = 3;
-
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
+export const TEAM_TELUK = {
+  id: 'teluk',
+  name: 'TELUK FC',
+  color: '#00bcd4', // Teal kit
+  secondaryColor: '#ffffff',
+  numberColor: '#111111',
+  dir: -1, // attacking left
+  goalX: 80,
+  defGoalX: 1200,
 };
 
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
+export const PLAYER_CONFIG = {
+  radius: 16,
+  speed: 280,
+  sprintMultiplier: 1.6,
+  staminaMax: 100,
+  staminaDrain: 28, // per second sprinting
+  staminaRecover: 18, // per second resting/walking
+  reach: 24, // ball control reach
 };
 
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
-
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
-
-export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
+export const BALL_CONFIG = {
+  radius: 10,
+  friction: 0.986,
+  maxSpeed: 950,
 };
 
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
+export const MATCH_DURATION = 120; // 120 seconds
