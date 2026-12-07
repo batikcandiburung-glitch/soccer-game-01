@@ -1,15 +1,17 @@
 import { PHASES } from './state.js';
-import { TEAM_SENJA } from './config.js';
+import { TEAM_SENJA, MATCH_DURATION } from './config.js';
 
 export function stageShot(name, state, world) {
-  state.phase = PHASES.PLAYING;
-  state.scoreSenja = 1;
-  state.scoreTeluk = 0;
-
   if (name === 'kickoff') {
+    state.scoreSenja = 0;
+    state.scoreTeluk = 0;
+    state.timeRemaining = MATCH_DURATION;
     state.resetKickoff();
     state.phase = PHASES.PLAYING;
   } else if (name === 'buildup') {
+    state.scoreSenja = 0;
+    state.scoreTeluk = 0;
+    state.timeRemaining = MATCH_DURATION;
     state.ball.x = 800;
     state.ball.y = 360;
     state.ball.vx = 250;
@@ -18,9 +20,13 @@ export function stageShot(name, state, world) {
     for (let i = 0; i < 30; i++) world.update(1 / 60, { keys: {} });
     state.phase = PHASES.PLAYING;
   } else if (name === 'goal') {
-    state.ball.x = 1180;
-    state.ball.y = 360;
     state.scoreSenja = 2;
+    state.scoreTeluk = 0;
+    state.timeRemaining = MATCH_DURATION;
+    state.ball.x = 1215;
+    state.ball.y = 360;
+    state.ball.vx = 0;
+    state.ball.vy = 0;
     state.resetKickoff(TEAM_SENJA);
     state.phase = PHASES.GOAL;
     state.goalTimer = 2.5;
@@ -31,6 +37,10 @@ export function stageShot(name, state, world) {
     state.phase = PHASES.END;
   } else {
     // Default kickoff
+    state.scoreSenja = 0;
+    state.scoreTeluk = 0;
+    state.timeRemaining = MATCH_DURATION;
     state.resetKickoff();
+    state.phase = PHASES.PLAYING;
   }
 }

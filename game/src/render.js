@@ -40,14 +40,53 @@ export class Renderer {
 
     // Crowd stands around pitch
     ctx.fillStyle = '#1e293b';
-    ctx.fillRect(40, 20, FIELD.width - 80, 40);
-    ctx.fillRect(40, FIELD.height - 60, FIELD.width - 80, 40);
+    ctx.fillRect(40, 15, FIELD.width - 80, 45);
+    ctx.fillRect(40, FIELD.height - 60, FIELD.width - 80, 45);
 
-    // Crowd dots
-    for (let x = 60; x < FIELD.width - 60; x += 20) {
-      ctx.fillStyle = (x % 40 === 0) ? '#ff6b00' : '#00bcd4';
-      ctx.fillRect(x, 30, 8, 16);
-      ctx.fillRect(x, FIELD.height - 46, 8, 16);
+    // Crowd spectators (deretan kepala/bahu bulat kecil bervariasi dengan seed, sebagian melompat saat gol)
+    const shirtColors = ['#ff6b00', '#00bcd4', '#facc15', '#ef4444', '#3b82f6', '#a855f7', '#ffffff', '#22c55e'];
+    for (let x = 50; x < FIELD.width - 50; x += 12) {
+      // Top stand spectators (2 rows)
+      for (let row = 0; row < 2; row++) {
+        const rowSeed = Math.sin((x + row * 99) * 43.123 + state.seed) * 10000;
+        const rowFrac = Math.abs(rowSeed) - Math.floor(Math.abs(rowSeed));
+        const shirt = shirtColors[Math.floor(rowFrac * shirtColors.length)];
+        
+        let py = (row === 0) ? 24 : 39;
+        if (state.phase === PHASES.GOAL && (Math.floor(rowFrac * 10) % 2 === 0)) {
+          py -= 8; // jumping on goal
+        }
+
+        // Body / shoulders
+        ctx.fillStyle = shirt;
+        ctx.fillRect(x - 4, py + 2, 8, 6);
+        // Head
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(x, py, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Bottom stand spectators (2 rows)
+      for (let row = 0; row < 2; row++) {
+        const rowSeed = Math.sin((x + row * 88) * 55.456 + state.seed) * 10000;
+        const rowFrac = Math.abs(rowSeed) - Math.floor(Math.abs(rowSeed));
+        const shirt = shirtColors[Math.floor(rowFrac * shirtColors.length)];
+        
+        let py = (row === 0) ? FIELD.height - 48 : FIELD.height - 33;
+        if (state.phase === PHASES.GOAL && (Math.floor(rowFrac * 10) % 2 === 0)) {
+          py -= 8; // jumping on goal
+        }
+
+        // Body / shoulders
+        ctx.fillStyle = shirt;
+        ctx.fillRect(x - 4, py + 2, 8, 6);
+        // Head
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(x, py, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // 2. Draw Pitch (Grass)
@@ -168,12 +207,24 @@ export class Renderer {
         ctx.stroke();
       }
 
-      // Stamina bar for controlled player
+      // Stamina bar for controlled player (thicker, high contrast, below player)
       if (p.controlled) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-        ctx.fillRect(p.x - 20, p.y - 28, 40, 6);
+        const barW = 44;
+        const barH = 8;
+        const bx = p.x - barW / 2;
+        const by = p.y + 21;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, barW, barH, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        const fillW = ((barW - 4) * p.stamina) / 100;
         ctx.fillStyle = p.stamina > 30 ? '#22c55e' : '#ef4444';
-        ctx.fillRect(p.x - 19, p.y - 27, (38 * p.stamina) / 100, 4);
+        ctx.fillRect(bx + 2, by + 2, fillW, barH - 4);
       }
     });
 
@@ -222,15 +273,20 @@ export class Renderer {
         ctx.restore();
       });
 
-      // GOL Banner
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-      ctx.fillRect(0, FIELD.height / 2 - 80, FIELD.width, 160);
+      // GOL Banner (shifted up so ball near goal line is not covered)
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(FIELD.width / 2 - 300, 130, 600, 110, 14);
+      ctx.fill();
+      ctx.stroke();
 
       ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 72px sans-serif';
+      ctx.font = 'bold 56px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('GOL! ' + (state.lastScorer ? state.lastScorer.name : ''), FIELD.width / 2, FIELD.height / 2);
+      ctx.fillText('GOL! ' + (state.lastScorer ? state.lastScorer.name : ''), FIELD.width / 2, 185);
     }
 
     // 7. Title Screen
