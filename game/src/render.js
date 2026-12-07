@@ -1,4 +1,4 @@
-import { FIELD, TEAM_SENJA, TEAM_TELUK } from './config.js';
+import { FIELD, TEAM_SENJA, TEAM_TELUK, BALL_CONFIG } from './config.js';
 import { PHASES } from './state.js';
 
 export class Renderer {
@@ -153,50 +153,109 @@ export class Renderer {
     // 3. Draw Ball & Trail
     const ball = state.ball;
     ball.trail.forEach((pos, idx) => {
-      ctx.fillStyle = `rgba(255, 255, 255, ${idx * 0.1})`;
+      const alpha = (idx + 1) * 0.18;
+      const radius = 6 + (idx * 1.2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
       ctx.beginPath();
-      ctx.arc(pos.x, pos.y, 8, 0, Math.PI * 2);
+      ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
       ctx.fill();
     });
 
     // Ball shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.beginPath();
-    ctx.arc(ball.x + 3, ball.y + 6, 10, 0, Math.PI * 2);
+    ctx.arc(ball.x + 3, ball.y + 6, BALL_CONFIG.radius + 1, 0, Math.PI * 2);
     ctx.fill();
 
     // Ball body
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(ball.x, ball.y, 10, 0, Math.PI * 2);
+    ctx.arc(ball.x, ball.y, BALL_CONFIG.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#111111';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
+
+    // Buildup passing line & receiver highlight ring
+    const receiver = state.players.find(p => p.passReceiver);
+    if (receiver && state.shotName === 'buildup') {
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(ball.x, ball.y);
+      ctx.lineTo(receiver.x, receiver.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#00bcd4';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(receiver.x, receiver.y, 26, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // 4. Draw Players
     state.players.forEach(p => {
-      // Shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-      ctx.beginPath();
-      ctx.arc(p.x + 2, p.y + 4, 16, 0, Math.PI * 2);
-      ctx.fill();
+      const isDivingGk = p.role === 'gk' && p.team === TEAM_TELUK && (p.diving || state.phase === PHASES.GOAL);
+      if (isDivingGk) {
+        // Short motion line for diving GK
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(p.x - 10, p.y + 5);
+        ctx.lineTo(p.x - 32, p.y + 15);
+        ctx.stroke();
+        ctx.setLineDash([]);
 
-      // Jersey body
-      ctx.fillStyle = p.team.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
+        // Slanted / elliptical GK shape
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(-0.35);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(3, 5, 19, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-      // Number
-      ctx.fillStyle = p.team.numberColor;
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(p.number, p.x, p.y);
+        ctx.fillStyle = p.team.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 19, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+
+        // Number
+        ctx.fillStyle = p.team.numberColor;
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.number, p.x, p.y);
+      } else {
+        // Shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.beginPath();
+        ctx.arc(p.x + 2, p.y + 4, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Jersey body
+        ctx.fillStyle = p.team.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Number
+        ctx.fillStyle = p.team.numberColor;
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.number, p.x, p.y);
+      }
 
       // Controlled indicator ring
       if (p.controlled) {
