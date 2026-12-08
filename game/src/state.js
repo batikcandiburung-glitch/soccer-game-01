@@ -39,12 +39,16 @@ export class GameState {
 
   initPlayers() {
     this.players = [];
+    const senjaNames = ['Bambang', 'Agus', 'Joko', 'Eko'];
+    const telukNames = ['Doni', 'Bayu', 'Fajar', 'Galih'];
+
     // Senja FC (Team 1, attacking right)
     // GK (1)
     this.players.push({
       team: TEAM_SENJA,
       role: 'gk',
       number: 1,
+      name: 'Udin',
       x: FIELD.pitchX + 30,
       y: FIELD.height / 2,
       vx: 0, vy: 0,
@@ -65,6 +69,7 @@ export class GameState {
         team: TEAM_SENJA,
         role: 'field',
         number: idx + 2,
+        name: senjaNames[idx],
         x: pos.x,
         y: pos.y,
         vx: 0, vy: 0,
@@ -81,6 +86,7 @@ export class GameState {
       team: TEAM_TELUK,
       role: 'gk',
       number: 1,
+      name: 'Rian',
       x: FIELD.pitchX + FIELD.pitchWidth - 30,
       y: FIELD.height / 2,
       vx: 0, vy: 0,
@@ -101,6 +107,7 @@ export class GameState {
         team: TEAM_TELUK,
         role: 'field',
         number: idx + 2,
+        name: telukNames[idx],
         x: pos.x,
         y: pos.y,
         vx: 0, vy: 0,

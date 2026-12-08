@@ -195,54 +195,11 @@ export class Renderer {
     ctx.fillRect(px + pw, goalY, goalDepth, goalWidth);
     ctx.strokeRect(px + pw, goalY, goalDepth, goalWidth);
 
-    // 3. Draw Ball & Trail
-    const ball = state.ball;
-    ball.trail.forEach((pos, idx) => {
-      const alpha = (idx + 1) * 0.18;
-      const radius = 6 + (idx * 1.2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Ball shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.beginPath();
-    ctx.arc(ball.x + 3, ball.y + 6, BALL_CONFIG.radius + 1, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Ball body
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(ball.x, ball.y, BALL_CONFIG.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#111111';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Buildup passing line & receiver highlight ring
-    const receiver = state.players.find(p => p.passReceiver);
-    if (receiver && state.shotName === 'buildup') {
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 4;
-      ctx.setLineDash([10, 8]);
-      ctx.beginPath();
-      ctx.moveTo(ball.x, ball.y);
-      ctx.lineTo(receiver.x, receiver.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.strokeStyle = '#00bcd4';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(receiver.x, receiver.y, 26, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // 4. Draw Players
+    // 3. Draw Players First (so ball is drawn above players)
     state.players.forEach(p => {
+      const dir = p.team.dir;
       const isDivingGk = p.role === 'gk' && p.team === TEAM_TELUK && (p.diving || state.phase === PHASES.GOAL);
+      
       if (isDivingGk) {
         // Short motion line for diving GK
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
@@ -250,53 +207,95 @@ export class Renderer {
         ctx.setLineDash([5, 5]);
         ctx.beginPath();
         ctx.moveTo(p.x - 10, p.y + 5);
-        ctx.lineTo(p.x - 32, p.y + 15);
+        ctx.lineTo(p.x - 32 * dir, p.y + 15);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Slanted / elliptical GK shape
+        // Slanted / elliptical GK figure
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.rotate(-0.35);
+        ctx.rotate(-0.35 * dir);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.beginPath();
-        ctx.ellipse(3, 5, 19, 13, 0, 0, Math.PI * 2);
+        ctx.ellipse(3, 5, 19, 12, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = p.team.color;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 19, 13, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        ctx.restore();
-
-        // Number
-        ctx.fillStyle = p.team.numberColor;
-        ctx.font = 'bold 12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(p.number, p.x, p.y);
-      } else {
-        // Shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-        ctx.beginPath();
-        ctx.arc(p.x + 2, p.y + 4, 16, 0, Math.PI * 2);
-        ctx.fill();
+        // Shorts / legs
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-10, -4, 12, 10);
 
         // Jersey body
         ctx.fillStyle = p.team.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 18, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Head
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(14, -2, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Hair
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(15, -4, 4.5, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Number on diving GK
+        ctx.fillStyle = p.team.numberColor;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.number, p.x, p.y);
+      } else {
+        // Shadow (elips di bawah)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.beginPath();
+        ctx.ellipse(p.x + 2 * dir, p.y + 4, 14, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Legs / shorts (dua kaki/celana pendek warna gelap)
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(p.x - 6, p.y + 3, 4, 11);
+        ctx.fillRect(p.x + 2, p.y + 3, 4, 11);
+
+        // Jersey body (badan/baju warna tim)
+        ctx.fillStyle = p.team.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 15, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // Number
+        // Head (kepala bundar warna kulit dengan rambut gelap menghadap arah serang)
+        const headX = p.x + dir * 4;
+        const headY = p.y - 14;
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(headX, headY, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(headX, headY - 2, 4.5, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // Number on chest (nomor kecil terbaca di dada)
         ctx.fillStyle = p.team.numberColor;
-        ctx.font = 'bold 12px sans-serif';
+        ctx.font = 'bold 11px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(p.number, p.x, p.y);
@@ -304,14 +303,14 @@ export class Renderer {
 
       // Controlled indicator ring
       if (p.controlled) {
-        ctx.strokeStyle = '#facc15'; // yellow ring
+        ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(p.x, p.y, 22, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Stamina bar for controlled player (thicker, high contrast, below player)
+      // Stamina bar for controlled player
       if (p.controlled) {
         const barW = 44;
         const barH = 8;
@@ -330,6 +329,82 @@ export class Renderer {
         ctx.fillStyle = p.stamina > 30 ? '#22c55e' : '#ef4444';
         ctx.fillRect(bx + 2, by + 2, fillW, barH - 4);
       }
+
+      // Name + Number label for controlled player OR passReceiver
+      if (p.controlled || p.passReceiver) {
+        const labelText = `${p.name.toUpperCase()} ${p.number}`;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 3;
+        ctx.strokeText(labelText, p.x, p.y - 23);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(labelText, p.x, p.y - 23);
+      }
+    });
+
+    // Buildup passing line & receiver highlight ring
+    const receiver = state.players.find(p => p.passReceiver);
+    if (receiver && state.shotName === 'buildup') {
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(state.ball.x, state.ball.y);
+      ctx.lineTo(receiver.x, receiver.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#00bcd4';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(receiver.x, receiver.y, 26, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 4. Draw Ball & Trail (di atas pemain pada urutan gambar)
+    const ball = state.ball;
+    ball.trail.forEach((pos, idx) => {
+      const alpha = (idx + 1) * 0.18;
+      const radius = 6 + (idx * 1.2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Ball shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.arc(ball.x + 3, ball.y + 6, BALL_CONFIG.radius + 1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ball body (white with dark pentagons & thicker outline)
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, BALL_CONFIG.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Small dark pentagon patches on football
+    ctx.fillStyle = '#111111';
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    const patchOffsets = [
+      { dx: -5, dy: -4 },
+      { dx: 5, dy: -4 },
+      { dx: 0, dy: 6 },
+      { dx: -6, dy: 2 },
+      { dx: 6, dy: 2 }
+    ];
+    patchOffsets.forEach(off => {
+      ctx.beginPath();
+      ctx.arc(ball.x + off.dx, ball.y + off.dy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
     });
 
     // 5. HUD (Top Scoreboard Bar & Sponsor Strip)

@@ -77,7 +77,7 @@ export class World {
 
       // Ball trail
       ball.trail.push({ x: ball.x, y: ball.y });
-      if (ball.trail.length > 8) ball.trail.shift();
+      if (ball.trail.length > 16) ball.trail.shift();
 
       // Pitch boundaries collision
       const pLeft = FIELD.pitchX;
