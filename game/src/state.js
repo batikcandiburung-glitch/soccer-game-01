@@ -151,22 +151,41 @@ export class GameState {
       this.phase = PHASES.GOAL;
       this.goalTimer = 2.5; // 2.5 seconds goal celebration banner
       this.lastScorer = scoringTeam;
-      this.spawnConfetti();
+      this.spawnConfetti(true);
     } else {
       this.phase = PHASES.PLAYING;
     }
   }
 
-  spawnConfetti() {
+  spawnConfetti(isGoal = false) {
     this.confetti = [];
-    for (let i = 0; i < 120; i++) {
+    const count = 120;
+    for (let i = 0; i < count; i++) {
+      let cx, cy;
+      if (isGoal) {
+        // HANYA muncul di sekitar gawang kanan (tempat gol terjadi) dan di atas tribun
+        const r = this.random();
+        if (r < 0.65) {
+          cx = 1120 + this.random() * 140;
+          cy = 230 + this.random() * 260;
+        } else if (r < 0.85) {
+          cx = 1210 + this.random() * 60;
+          cy = 60 + this.random() * 600;
+        } else {
+          cx = 100 + this.random() * 1080;
+          cy = 20 + this.random() * 40;
+        }
+      } else {
+        cx = FIELD.width / 2 + (this.random() - 0.5) * 800;
+        cy = FIELD.height / 2 + (this.random() - 0.5) * 500;
+      }
       this.confetti.push({
-        x: FIELD.width / 2 + (this.random() - 0.5) * 600,
-        y: FIELD.height / 2 + (this.random() - 0.5) * 300,
-        vx: (this.random() - 0.5) * 400,
-        vy: (this.random() - 0.5) * 400 - 100,
+        x: cx,
+        y: cy,
+        vx: (this.random() - 0.5) * 250,
+        vy: (this.random() - 0.5) * 250 - 60,
         color: this.random() > 0.5 ? '#ff6b00' : '#00bcd4',
-        size: 6 + this.random() * 6,
+        size: 5 + this.random() * 6,
         rotation: this.random() * Math.PI * 2,
         vrot: (this.random() - 0.5) * 10,
       });

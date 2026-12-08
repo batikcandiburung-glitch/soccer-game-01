@@ -57,18 +57,22 @@ export function stageShot(name, state, world) {
 
     // PENTING: atur posisi bola SETELAH pemanggilan fungsi reset formasi apa pun, supaya bola tidak dikembalikan ke tengah oleh reset itu.
     state.ball.x = 1215;
-    state.ball.y = 360;
+    state.ball.y = 350;
     state.ball.vx = 0;
     state.ball.vy = 0;
-    state.ball.trail = [
-      { x: 1080, y: 360 },
-      { x: 1100, y: 360 },
-      { x: 1120, y: 360 },
-      { x: 1140, y: 360 },
-      { x: 1160, y: 360 },
-      { x: 1180, y: 360 },
-      { x: 1200, y: 360 }
-    ];
+
+    const trailPoints = [];
+    const p0 = { x: 1100, y: 360 };
+    const p1 = { x: 1155, y: 305 };
+    const p2 = { x: 1215, y: 350 };
+    const steps = 14;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const x = Math.pow(1 - t, 2) * p0.x + 2 * (1 - t) * t * p1.x + Math.pow(t, 2) * p2.x;
+      const y = Math.pow(1 - t, 2) * p0.y + 2 * (1 - t) * t * p1.y + Math.pow(t, 2) * p2.y;
+      trailPoints.push({ x, y });
+    }
+    state.ball.trail = trailPoints;
 
     const senjaField = state.players.filter(p => p.team === TEAM_SENJA && p.role === 'field');
     if (senjaField.length > 0) {

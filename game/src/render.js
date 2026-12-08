@@ -354,9 +354,9 @@ export class Renderer {
     // 4. Draw Ball & Trail (di atas pemain pada urutan gambar)
     const ball = state.ball;
     ball.trail.forEach((pos, idx) => {
-      const alpha = (idx + 1) * 0.18;
-      const radius = 6 + (idx * 1.2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+      const alpha = (idx + 1) / ball.trail.length;
+      const radius = 2 + (idx * (7 / Math.max(1, ball.trail.length)));
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, alpha)})`;
       ctx.beginPath();
       ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
       ctx.fill();
@@ -640,20 +640,33 @@ export class Renderer {
         ctx.restore();
       });
 
-      // GOL Banner (shifted up so ball near goal line is not covered)
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+      // GOL Banner Raksasa
+      const bw = 740;
+      const bh = 150;
+      const bx = FIELD.width / 2 - bw / 2 - 40;
+      const by = 90;
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.roundRect(FIELD.width / 2 - 300, 130, 600, 110, 14);
+      ctx.roundRect(bx, by, bw, bh, 16);
       ctx.fill();
       ctx.stroke();
 
+      // Line 1: "GOL!" (jauh lebih besar, sekitar 1.5x)
       ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 56px sans-serif';
+      ctx.font = 'bold 84px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('GOL! ' + (state.lastScorer ? state.lastScorer.name : ''), FIELD.width / 2, 185);
+      ctx.fillText('GOL!', bx + bw / 2, by + 50);
+
+      // Line 2: NAMA PENCETAK + SKOR BARU ("SENJA 2 - 0 TELUK")
+      const scorerName = state.lastScorer ? state.lastScorer.name.toUpperCase() : 'BAMBANG';
+      const scoreText = `${scorerName} • SENJA ${state.scoreSenja} - ${state.scoreTeluk} TELUK`;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText(scoreText, bx + bw / 2, by + 115);
     }
 
     // 7. Title Screen
