@@ -641,9 +641,9 @@ export class Renderer {
       });
 
       // GOL Banner Raksasa
-      const bw = 740;
+      const bw = 580;
       const bh = 150;
-      const bx = FIELD.width / 2 - bw / 2 - 40;
+      const bx = FIELD.width / 2 - bw / 2;
       const by = 90;
 
       ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
@@ -661,8 +661,8 @@ export class Renderer {
       ctx.textBaseline = 'middle';
       ctx.fillText('GOL!', bx + bw / 2, by + 50);
 
-      // Line 2: NAMA PENCETAK + SKOR BARU ("SENJA 2 - 0 TELUK")
-      const scorerName = state.lastScorer ? state.lastScorer.name.toUpperCase() : 'BAMBANG';
+      // Line 2: NAMA PENCETAK + SKOR BARU ("BAMBANG • SENJA 2 - 0 TELUK")
+      const scorerName = state.lastScorer && state.lastScorer.name ? state.lastScorer.name.toUpperCase() : 'BAMBANG';
       const scoreText = `${scorerName} • SENJA ${state.scoreSenja} - ${state.scoreTeluk} TELUK`;
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 26px sans-serif';

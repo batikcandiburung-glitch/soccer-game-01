@@ -150,7 +150,8 @@ export class GameState {
     if (scoringTeam) {
       this.phase = PHASES.GOAL;
       this.goalTimer = 2.5; // 2.5 seconds goal celebration banner
-      this.lastScorer = scoringTeam;
+      const teamPlayers = this.players.filter(p => p.team === scoringTeam && p.role === 'field');
+      this.lastScorer = teamPlayers[0] || this.players.find(p => p.team === scoringTeam);
       this.spawnConfetti(true);
     } else {
       this.phase = PHASES.PLAYING;
@@ -173,7 +174,7 @@ export class GameState {
           cy = 60 + this.random() * 600;
         } else {
           cx = 100 + this.random() * 1080;
-          cy = 20 + this.random() * 40;
+          cy = 85 + this.random() * 45;
         }
       } else {
         cx = FIELD.width / 2 + (this.random() - 0.5) * 800;

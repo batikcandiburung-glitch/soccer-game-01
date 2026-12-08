@@ -104,12 +104,34 @@ export class World {
         if (ball.x <= pLeft) {
           // Teluk FC goal (Senja scores!)
           state.scoreSenja++;
+          const senjaPlayers = state.players.filter(p => p.team === TEAM_SENJA);
+          let scorer = senjaPlayers[0];
+          let minDist = 9999;
+          senjaPlayers.forEach(p => {
+            const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+            if (d < minDist) {
+              minDist = d;
+              scorer = p;
+            }
+          });
+          state.lastScorer = scorer;
           state.resetKickoff(TEAM_SENJA);
           return;
         }
         if (ball.x >= pRight) {
           // Senja FC goal (Teluk scores!)
           state.scoreTeluk++;
+          const telukPlayers = state.players.filter(p => p.team === TEAM_TELUK);
+          let scorer = telukPlayers[0];
+          let minDist = 9999;
+          telukPlayers.forEach(p => {
+            const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+            if (d < minDist) {
+              minDist = d;
+              scorer = p;
+            }
+          });
+          state.lastScorer = scorer;
           state.resetKickoff(TEAM_TELUK);
           return;
         }
