@@ -61,17 +61,16 @@ export class Renderer {
     ctx.lineTo(FIELD.width, FIELD.height);
     ctx.fill();
 
-    // Crowd stands around pitch (Top, Bottom, Left, Right)
+    // Crowd stands around pitch (Top, Left, Right)
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(40, 15, FIELD.width - 80, 45); // Top stand
-    ctx.fillRect(40, FIELD.height - 60, FIELD.width - 80, 45); // Bottom stand
     ctx.fillRect(15, 60, 60, FIELD.pitchHeight); // Left stand
     ctx.fillRect(FIELD.width - 75, 60, 60, FIELD.pitchHeight); // Right stand
 
     // Crowd spectators (deretan kepala/bahu bulat kecil bervariasi dengan seed, sebagian melompat saat gol)
     const shirtColors = ['#ff6b00', '#00bcd4', '#facc15', '#ef4444', '#3b82f6', '#a855f7', '#ffffff', '#22c55e'];
     
-    // Top & Bottom stand spectators
+    // Top stand spectators
     for (let x = 50; x < FIELD.width - 50; x += 12) {
       for (let row = 0; row < 2; row++) {
         const rowSeed = Math.sin((x + row * 99) * 43.123 + state.seed) * 10000;
@@ -87,17 +86,6 @@ export class Renderer {
         ctx.fillStyle = '#fde68a';
         ctx.beginPath();
         ctx.arc(x, pyTop, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        let pyBot = (row === 0) ? FIELD.height - 48 : FIELD.height - 33;
-        if (state.phase === PHASES.GOAL && (Math.floor(rowFrac * 10) % 2 === 0)) {
-          pyBot -= 8;
-        }
-        ctx.fillStyle = shirt;
-        ctx.fillRect(x - 4, pyBot + 2, 8, 6);
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath();
-        ctx.arc(x, pyBot, 3.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -512,6 +500,112 @@ export class Renderer {
       ctx.textBaseline = 'middle';
       ctx.fillText(spo.name, bx + boxWidth / 2, by + boxHeight / 2);
     });
+
+    // Bottom HUD Bar (y: FIELD.height - 56, height: 56, width: FIELD.width)
+    const barY = FIELD.height - 56;
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, barY, FIELD.width, 56);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, barY);
+    ctx.lineTo(FIELD.width, barY);
+    ctx.stroke();
+
+    // (a) Controlled Player Card (Left section: x from 20 to 380)
+    const controlledPlayer = state.players.find(p => p.controlled) || state.players[1];
+    if (controlledPlayer) {
+      ctx.fillStyle = TEAM_SENJA.color;
+      ctx.beginPath();
+      ctx.arc(45, barY + 28, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(controlledPlayer.number, 45, barY + 28);
+
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(controlledPlayer.name.toUpperCase(), 70, barY + 20);
+
+      // Stamina Bar
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px sans-serif';
+      ctx.fillText('STA:', 70, barY + 39);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(102, barY + 31, 90, 10, 3);
+      ctx.fill();
+      ctx.stroke();
+      const staFill = (86 * Math.max(0, Math.min(100, controlledPlayer.stamina))) / 100;
+      ctx.fillStyle = controlledPlayer.stamina > 30 ? '#22c55e' : '#ef4444';
+      ctx.fillRect(104, barY + 33, staFill, 6);
+
+      // Shot Power Bar
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px sans-serif';
+      ctx.fillText('PWR:', 205, barY + 39);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(238, barY + 31, 90, 10, 3);
+      ctx.fill();
+      ctx.stroke();
+      const pwrFill = (86 * (controlledPlayer.shotPower || 100)) / 100;
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(240, barY + 33, pwrFill, 6);
+    }
+
+    // (b) Center Ticker (Center section: x from 380 to 890)
+    let tickerText = 'LIVE — Pertandingan berjalan sengit, duel lini tengah memperebutkan penguasaan bola';
+    if (state.shotName === 'kickoff' || state.phase === PHASES.KICKOFF) {
+      tickerText = 'LIVE — Kick-off babak kedua! Senja FC memulai serangan cepat dari lini tengah';
+    } else if (state.shotName === 'buildup') {
+      tickerText = 'LIVE — Umpan terobosan indah dari Senja FC membangun tekanan di pertahanan Teluk FC';
+    } else if (state.shotName === 'goal' || state.phase === PHASES.GOAL) {
+      tickerText = `LIVE — GOL! Tembakan akurat menjebol gawang, ${state.lastScorer ? state.lastScorer.name : 'Senja'} merayakan gol gemilang`;
+    } else if (state.shotName === 'end' || state.phase === PHASES.END) {
+      tickerText = 'LIVE — Peluit akhir dibunyikan! Kemenangan dramatis menutup laga seru Lapangan Senja';
+    }
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(380, barY + 12, 510, 32, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tickerText, 635, barY + 28);
+
+    // (c) Right Stats (Right section: x from 900 to 1260)
+    const senjaPoss = Math.round((state.possessionSenjaSeconds / (state.possessionSenjaSeconds + state.possessionTelukSeconds || 1)) * 100);
+    const telukPoss = 100 - senjaPoss;
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('TEMBAKAN', 910, barY + 16);
+    ctx.fillText('PENGUASAAN', 1010, barY + 16);
+    ctx.fillText('OPERAN', 1160, barY + 16);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(`${state.shotsSenja} - ${state.shotsTeluk}`, 910, barY + 38);
+    ctx.fillText(`${senjaPoss}% - ${telukPoss}%`, 1010, barY + 38);
+    ctx.fillText(`${state.passesSenja} - ${state.passesTeluk}`, 1160, barY + 38);
 
     // Kickoff Staging Overlay
     if (state.shotName === 'kickoff') {

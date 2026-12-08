@@ -63,6 +63,16 @@ export class World {
         return;
       }
 
+      // Accumulate possession & momentum
+      if (state.ball.x > FIELD.width / 2) {
+        state.possessionSenjaSeconds += dt;
+      } else {
+        state.possessionTelukSeconds += dt;
+      }
+      const totalPoss = state.possessionSenjaSeconds + state.possessionTelukSeconds;
+      const senjaRatio = state.possessionSenjaSeconds / (totalPoss || 1);
+      state.momentum = Math.round(Math.min(100, Math.max(0, senjaRatio * 60 + (state.shotsSenja - state.shotsTeluk) * 4 + 20)));
+
       // 1. Update Ball Physics
       const ball = state.ball;
       ball.x += ball.vx * dt;
@@ -181,6 +191,7 @@ export class World {
           if (input.passTriggered) {
             const distToBall = Math.hypot(player.x - ball.x, player.y - ball.y);
             if (distToBall < PLAYER_CONFIG.reach + 15) {
+              state.passesSenja++;
               // Pass to nearest teammate towards opponent goal
               let bestTeammate = null;
               let minTeammateDist = Infinity;
@@ -208,6 +219,7 @@ export class World {
           if (input.shootTriggered) {
             const distToBall = Math.hypot(player.x - ball.x, player.y - ball.y);
             if (distToBall < PLAYER_CONFIG.reach + 20) {
+              state.shotsSenja++;
               const goalTargetX = TEAM_SENJA.goalX;
               const goalTargetY = FIELD.height / 2 + (state.random() - 0.5) * 80;
               const angle = Math.atan2(goalTargetY - ball.y, goalTargetX - ball.x);
@@ -276,6 +288,7 @@ export class World {
 
           // AI shooting/passing if opponent AI near goal
           if (player.team === TEAM_TELUK && player.role === 'field' && player.x < FIELD.width / 2 + 200) {
+            state.shotsTeluk++;
             const goalTargetX = TEAM_TELUK.goalX;
             const goalTargetY = FIELD.height / 2;
             const shotAngle = Math.atan2(goalTargetY - ball.y, goalTargetX - ball.x);

@@ -22,6 +22,13 @@ export class GameState {
     this.lastScorer = null;
     this.goalTimer = 0;
     this.confetti = [];
+    this.possessionSenjaSeconds = 60;
+    this.possessionTelukSeconds = 60;
+    this.shotsSenja = 0;
+    this.shotsTeluk = 0;
+    this.passesSenja = 0;
+    this.passesTeluk = 0;
+    this.momentum = 50;
     
     this.ball = {
       x: FIELD.width / 2,
@@ -55,6 +62,7 @@ export class GameState {
       baseX: FIELD.pitchX + 30,
       baseY: FIELD.height / 2,
       stamina: PLAYER_CONFIG.staminaMax,
+      shotPower: 100,
       controlled: false,
     });
     // Outfield players (2, 3, 4, 5)
@@ -76,6 +84,7 @@ export class GameState {
         baseX: pos.x,
         baseY: pos.y,
         stamina: PLAYER_CONFIG.staminaMax,
+        shotPower: 100,
         controlled: idx === 1, // default controlled is index 2 in array (Senja player #3)
       });
     });
@@ -93,6 +102,7 @@ export class GameState {
       baseX: FIELD.pitchX + FIELD.pitchWidth - 30,
       baseY: FIELD.height / 2,
       stamina: PLAYER_CONFIG.staminaMax,
+      shotPower: 100,
       controlled: false,
     });
     // Outfield players (2, 3, 4, 5)
@@ -114,6 +124,7 @@ export class GameState {
         baseX: pos.x,
         baseY: pos.y,
         stamina: PLAYER_CONFIG.staminaMax,
+        shotPower: 100,
         controlled: false,
       });
     });

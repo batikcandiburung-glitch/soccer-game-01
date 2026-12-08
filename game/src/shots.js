@@ -6,12 +6,26 @@ export function stageShot(name, state, world) {
   if (name === 'kickoff') {
     state.scoreSenja = 0;
     state.scoreTeluk = 0;
+    state.shotsSenja = 0;
+    state.shotsTeluk = 0;
+    state.passesSenja = 0;
+    state.passesTeluk = 0;
+    state.possessionSenjaSeconds = 60;
+    state.possessionTelukSeconds = 60;
+    state.momentum = 50;
     state.timeRemaining = MATCH_DURATION;
     state.resetKickoff();
     state.phase = PHASES.PLAYING;
   } else if (name === 'buildup') {
     state.scoreSenja = 0;
     state.scoreTeluk = 0;
+    state.shotsSenja = 7;
+    state.shotsTeluk = 4;
+    state.passesSenja = 29;
+    state.passesTeluk = 18;
+    state.possessionSenjaSeconds = 68;
+    state.possessionTelukSeconds = 52;
+    state.momentum = 65;
     state.timeRemaining = MATCH_DURATION;
     state.ball.x = 750;
     state.ball.y = 360;
@@ -31,6 +45,13 @@ export function stageShot(name, state, world) {
   } else if (name === 'goal') {
     state.scoreSenja = 2;
     state.scoreTeluk = 0;
+    state.shotsSenja = 8;
+    state.shotsTeluk = 4;
+    state.passesSenja = 31;
+    state.passesTeluk = 19;
+    state.possessionSenjaSeconds = 70;
+    state.possessionTelukSeconds = 50;
+    state.momentum = 72;
     state.timeRemaining = MATCH_DURATION;
     state.resetKickoff(TEAM_SENJA);
 
@@ -65,6 +86,13 @@ export function stageShot(name, state, world) {
   } else if (name === 'end') {
     state.scoreSenja = 3;
     state.scoreTeluk = 2;
+    state.shotsSenja = 11;
+    state.shotsTeluk = 9;
+    state.passesSenja = 45;
+    state.passesTeluk = 38;
+    state.possessionSenjaSeconds = 65;
+    state.possessionTelukSeconds = 55;
+    state.momentum = 58;
     state.timeRemaining = 0;
     state.phase = PHASES.END;
     state.spawnConfetti();
@@ -72,6 +100,13 @@ export function stageShot(name, state, world) {
     // Default kickoff
     state.scoreSenja = 0;
     state.scoreTeluk = 0;
+    state.shotsSenja = 0;
+    state.shotsTeluk = 0;
+    state.passesSenja = 0;
+    state.passesTeluk = 0;
+    state.possessionSenjaSeconds = 60;
+    state.possessionTelukSeconds = 60;
+    state.momentum = 50;
     state.timeRemaining = MATCH_DURATION;
     state.resetKickoff();
     state.phase = PHASES.PLAYING;
