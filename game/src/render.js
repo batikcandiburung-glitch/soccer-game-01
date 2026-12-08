@@ -34,57 +34,102 @@ export class Renderer {
     ctx.translate((w - this.width * this.scale) / 2, (h - this.height * this.scale) / 2);
     ctx.scale(this.scale, this.scale);
 
-    // 1. Draw Environment / Crowd / Backdrop
-    ctx.fillStyle = '#0f172a';
+    // 1. Draw Environment / Crowd / Backdrop (Night Stadium & Floodlights)
+    ctx.fillStyle = '#060913';
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Crowd stands around pitch
+    // Floodlight cones from top corners
+    const gradL = ctx.createRadialGradient(0, 0, 10, 0, 0, 800);
+    gradL.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+    gradL.addColorStop(0.4, 'rgba(255, 255, 255, 0.05)');
+    gradL.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = gradL;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(FIELD.width / 2, FIELD.height);
+    ctx.lineTo(0, FIELD.height);
+    ctx.fill();
+
+    const gradR = ctx.createRadialGradient(FIELD.width, 0, 10, FIELD.width, 0, 800);
+    gradR.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+    gradR.addColorStop(0.4, 'rgba(255, 255, 255, 0.05)');
+    gradR.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = gradR;
+    ctx.beginPath();
+    ctx.moveTo(FIELD.width, 0);
+    ctx.lineTo(0, FIELD.height);
+    ctx.lineTo(FIELD.width, FIELD.height);
+    ctx.fill();
+
+    // Crowd stands around pitch (Top, Bottom, Left, Right)
     ctx.fillStyle = '#1e293b';
-    ctx.fillRect(40, 15, FIELD.width - 80, 45);
-    ctx.fillRect(40, FIELD.height - 60, FIELD.width - 80, 45);
+    ctx.fillRect(40, 15, FIELD.width - 80, 45); // Top stand
+    ctx.fillRect(40, FIELD.height - 60, FIELD.width - 80, 45); // Bottom stand
+    ctx.fillRect(15, 60, 60, FIELD.pitchHeight); // Left stand
+    ctx.fillRect(FIELD.width - 75, 60, 60, FIELD.pitchHeight); // Right stand
 
     // Crowd spectators (deretan kepala/bahu bulat kecil bervariasi dengan seed, sebagian melompat saat gol)
     const shirtColors = ['#ff6b00', '#00bcd4', '#facc15', '#ef4444', '#3b82f6', '#a855f7', '#ffffff', '#22c55e'];
+    
+    // Top & Bottom stand spectators
     for (let x = 50; x < FIELD.width - 50; x += 12) {
-      // Top stand spectators (2 rows)
       for (let row = 0; row < 2; row++) {
         const rowSeed = Math.sin((x + row * 99) * 43.123 + state.seed) * 10000;
         const rowFrac = Math.abs(rowSeed) - Math.floor(Math.abs(rowSeed));
         const shirt = shirtColors[Math.floor(rowFrac * shirtColors.length)];
         
-        let py = (row === 0) ? 24 : 39;
+        let pyTop = (row === 0) ? 24 : 39;
         if (state.phase === PHASES.GOAL && (Math.floor(rowFrac * 10) % 2 === 0)) {
-          py -= 8; // jumping on goal
+          pyTop -= 8;
         }
-
-        // Body / shoulders
         ctx.fillStyle = shirt;
-        ctx.fillRect(x - 4, py + 2, 8, 6);
-        // Head
+        ctx.fillRect(x - 4, pyTop + 2, 8, 6);
         ctx.fillStyle = '#fde68a';
         ctx.beginPath();
-        ctx.arc(x, py, 3.5, 0, Math.PI * 2);
+        ctx.arc(x, pyTop, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        let pyBot = (row === 0) ? FIELD.height - 48 : FIELD.height - 33;
+        if (state.phase === PHASES.GOAL && (Math.floor(rowFrac * 10) % 2 === 0)) {
+          pyBot -= 8;
+        }
+        ctx.fillStyle = shirt;
+        ctx.fillRect(x - 4, pyBot + 2, 8, 6);
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(x, pyBot, 3.5, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
 
-      // Bottom stand spectators (2 rows)
-      for (let row = 0; row < 2; row++) {
-        const rowSeed = Math.sin((x + row * 88) * 55.456 + state.seed) * 10000;
-        const rowFrac = Math.abs(rowSeed) - Math.floor(Math.abs(rowSeed));
-        const shirt = shirtColors[Math.floor(rowFrac * shirtColors.length)];
-        
-        let py = (row === 0) ? FIELD.height - 48 : FIELD.height - 33;
-        if (state.phase === PHASES.GOAL && (Math.floor(rowFrac * 10) % 2 === 0)) {
-          py -= 8; // jumping on goal
+    // Left & Right stand spectators (vertical strips)
+    for (let y = 75; y < FIELD.height - 75; y += 14) {
+      for (let col = 0; col < 2; col++) {
+        const colSeed = Math.sin((y + col * 77) * 31.321 + state.seed) * 10000;
+        const colFrac = Math.abs(colSeed) - Math.floor(Math.abs(colSeed));
+        const shirt = shirtColors[Math.floor(colFrac * shirtColors.length)];
+
+        let pxLeft = (col === 0) ? 28 : 52;
+        let pxRight = (col === 0) ? FIELD.width - 62 : FIELD.width - 38;
+        let jumpY = 0;
+        if (state.phase === PHASES.GOAL && (Math.floor(colFrac * 10) % 2 === 0)) {
+          jumpY = -6;
         }
 
-        // Body / shoulders
+        // Left spectator
         ctx.fillStyle = shirt;
-        ctx.fillRect(x - 4, py + 2, 8, 6);
-        // Head
+        ctx.fillRect(pxLeft - 3, y + 2 + jumpY, 6, 8);
         ctx.fillStyle = '#fde68a';
         ctx.beginPath();
-        ctx.arc(x, py, 3.5, 0, Math.PI * 2);
+        ctx.arc(pxLeft, y + jumpY, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Right spectator
+        ctx.fillStyle = shirt;
+        ctx.fillRect(pxRight - 3, y + 2 + jumpY, 6, 8);
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(pxRight, y + jumpY, 3, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -95,13 +140,13 @@ export class Renderer {
     const pw = FIELD.pitchWidth;
     const ph = FIELD.pitchHeight;
 
-    // Grass background
-    ctx.fillStyle = '#22c55e';
+    // Grass background (darker green for night match)
+    ctx.fillStyle = '#16a34a';
     ctx.fillRect(px, py, pw, ph);
 
-    // Mowing stripes
+    // Mowing stripes (higher contrast)
     const stripeWidth = 80;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
     for (let x = px; x < px + pw; x += stripeWidth * 2) {
       ctx.fillRect(x, py, stripeWidth, ph);
     }
@@ -287,38 +332,111 @@ export class Renderer {
       }
     });
 
-    // 5. HUD (Scoreboard & Clock)
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 3;
+    // 5. HUD (Top Scoreboard Bar & Sponsor Strip)
+    // Top Scoreboard Bar (Height 56px, dark solid background with thin bright bottom border)
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, 0, FIELD.width, 56);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(FIELD.width / 2 - 220, 10, 440, 50, 10);
+    ctx.moveTo(0, 56);
+    ctx.lineTo(FIELD.width, 56);
+    ctx.stroke();
+
+    // Left team badge + name (SENJA, oranye)
+    ctx.fillStyle = TEAM_SENJA.color;
+    ctx.beginPath();
+    ctx.arc(60, 28, 12, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
     ctx.fillStyle = TEAM_SENJA.color;
     ctx.font = 'bold 20px sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('SENJA', FIELD.width / 2 - 70, 35);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 26px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${state.scoreSenja} - ${state.scoreTeluk}`, FIELD.width / 2, 35);
-
-    ctx.fillStyle = TEAM_TELUK.color;
-    ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('TELUK', FIELD.width / 2 + 70, 35);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SENJA', 82, 28);
 
-    // Clock
+    // Center score (large)
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${state.scoreSenja} - ${state.scoreTeluk}`, FIELD.width / 2, 22);
+
+    // Center clock (below score) & half label ("BABAK 2")
     const mins = Math.floor(state.timeRemaining / 60);
     const secs = Math.floor(state.timeRemaining % 60);
     const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    
     ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 16px monospace';
+    ctx.font = 'bold 15px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(timeStr, FIELD.width / 2, 52);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(timeStr, FIELD.width / 2 - 45, 43);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('BABAK 2', FIELD.width / 2 + 45, 43);
+
+    // Right team name (TELUK, teal) + lencana warna tim
+    ctx.fillStyle = TEAM_TELUK.color;
+    ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TELUK', FIELD.width - 82, 28);
+
+    ctx.fillStyle = TEAM_TELUK.color;
+    ctx.beginPath();
+    ctx.arc(FIELD.width - 60, 28, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Sponsor Strip (Below scoreboard bar, y: 56 to 74)
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 56, FIELD.width, 18);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, 74);
+    ctx.lineTo(FIELD.width, 74);
+    ctx.stroke();
+
+    const sponsors = [
+      { name: 'WARUNG BU DEWI', bg: '#1e3a8a', fg: '#ffffff' },
+      { name: 'KOPI KAMPUNG', bg: '#78350f', fg: '#fde68a' },
+      { name: 'SOTO UDIN', bg: '#065f46', fg: '#6ee7b7' },
+      { name: 'ES TEH 3R', bg: '#1e40af', fg: '#93c5fd' },
+      { name: 'MARTABAK BANGKA', bg: '#831843', fg: '#f472b6' },
+      { name: 'BAKSO KABUT', bg: '#365314', fg: '#bef264' },
+      { name: 'PECEL LELE 99', bg: '#581c87', fg: '#d8b4fe' },
+      { name: 'SAYUR FRESH', bg: '#134e4a', fg: '#5eead4' }
+    ];
+
+    const boxWidth = 140;
+    const boxHeight = 14;
+    const startX = (FIELD.width - (sponsors.length * 152)) / 2;
+    sponsors.forEach((spo, i) => {
+      const bx = startX + i * 152;
+      const by = 58;
+      ctx.fillStyle = spo.bg;
+      ctx.roundRect(bx, by, boxWidth, boxHeight, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+
+      ctx.fillStyle = spo.fg;
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(spo.name, bx + boxWidth / 2, by + boxHeight / 2);
+    });
 
     // Kickoff Staging Overlay
     if (state.shotName === 'kickoff') {
